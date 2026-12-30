@@ -67,22 +67,7 @@ Las 23 estaciones en columnas 3D. La parte sólida es el máximo previsto, la tr
 
 ## Cómo funciona
 
-```mermaid
-flowchart LR
-    A["Estaciones oficiales<br/>contaminación y clima<br/>hasta las 16 h"] --> C["34 variables<br/>por estación y día"]
-    B["Pronóstico del tiempo<br/>para mañana (GFS)"] --> C
-    C --> D["Modelo por estación"]
-    C --> E["Modelo de la ciudad"]
-    D --> F["Máximo previsto<br/>y rango probable"]
-    E --> G["Probabilidad de pasar<br/>de 135 y 154 ppb"]
-    F --> H["Curva de 24 horas"]
-    F --> I(["Panel interactivo"])
-    G --> I
-    H --> I
-    style I fill:#ff5a1f,color:#0f0f11,stroke:#ff5a1f
-    style D fill:#c9c3f5,color:#0f0f11,stroke:#8579d6
-    style E fill:#c9c3f5,color:#0f0f11,stroke:#8579d6
-```
+![Diagrama: de los datos al panel](docs/imagenes/flujo.webp)
 
 1. **Reúne los datos.** Descarga ozono, óxidos de nitrógeno, monóxido de carbono, partículas PM2.5, temperatura, humedad y viento.
 2. **Prepara las pistas.** Ozono de hoy y de los últimos días, contaminación de la mañana, sol, nubes, viento y lluvia previstos, época del año y día de la semana.
@@ -94,21 +79,9 @@ flowchart LR
 
 El error más fácil en un proyecto así es dejar que el modelo vea, sin querer, datos que ese día aún no existían. Aquí se evita de tres formas:
 
-```mermaid
-flowchart LR
-    subgraph P["Lo que ya se sabe"]
-        A["Historia hasta ayer"] --> B["Hoy, hasta las 16 h"]
-        W["Pronóstico emitido<br/>un día antes"]
-    end
-    B --> M{{"Predicción"}}
-    W --> M
-    M --> R["Mañana:<br/>máximo de ozono"]
-    X["Mediciones después<br/>de las 16 h"] -. "prohibido" .-x M
-    style M fill:#ff5a1f,color:#0f0f11,stroke:#ff5a1f
-    style X fill:#0f0f11,color:#ffffff,stroke:#0f0f11
-```
+![Línea de tiempo: qué datos puede usar la predicción](docs/imagenes/futuro.webp)
 
-- Se prueba siempre con el trimestre **siguiente** al que se usó para entrenar.
+- Se entrena solo con el pasado y se prueba con el trimestre **siguiente**.
 - Desde marzo de 2024, el clima es el que se había **pronosticado** un día antes, no el que ocurrió.
 - [`prueba_sin_futuro.py`](prueba_sin_futuro.py) altera las mediciones posteriores a las 16 h y comprueba que las variables no cambian.
 
