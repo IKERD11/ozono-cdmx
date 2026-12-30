@@ -10,8 +10,12 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import numpy as np, pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor as HGB
-from sklearn.linear_model import LogisticRegression
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression, RidgeCV
 from sklearn.metrics import average_precision_score, brier_score_loss
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+import altura
 
 D = Path(__file__).parent / "datos"
 CORTE_H, ALTO, UMBRAL = 16, 135, 154   # ppb: día de ozono alto / nivel de contingencia
@@ -50,6 +54,7 @@ def variables(t, c):
                       "p_lluvia": q.precipitation.sum(min_count=1)}).reindex(dias.union([dias[-1] + pd.Timedelta(days=1)]))
     man = p.shift(-1).reindex(dias)
     g = g.join(man).join((man - p.reindex(dias))[["p_tmax", "p_sol", "p_viento"]].add_suffix("_cambio"))
+    g = g.join(altura.variables(dias, g.p_tmax))
     m = dias + pd.Timedelta(days=1)
     ang = 2 * np.pi * m.dayofyear / 365.25
     g["est_sen"], g["est_cos"], g["dia_sem"] = np.sin(ang), np.cos(ang), m.dayofweek
@@ -78,21 +83,36 @@ cols = lambda t: [c for c in t.columns if c not in FUERA]
 def hgb(**k):
     return HGB(learning_rate=0.05, max_iter=300, max_leaf_nodes=15, min_samples_leaf=40, l2_regularization=5, random_state=0, **k)
 
+def lineal():
+    return make_pipeline(SimpleImputer(), StandardScaler(), RidgeCV(np.logspace(0, 4, 9)))
+
+def peso(y, desde):
+    """Los días altos son pocos: cuentan hasta 7 veces más para que el modelo no se quede corto en los picos."""
+    return 1 + 3 * np.clip((y - desde) / 30, 0, 2)
+
+def con_estacion(P):
+    """Añade una columna por estación para el modelo lineal."""
+    return P[cols(P)].join(pd.get_dummies(P.estacion, dtype=float))
+
 def ajustar(pan, reg):
     P, R = pan.dropna(subset=["y", "o3_hoy"]), reg.dropna(subset=["y", "reg_o3_hoy"])
-    m = {"media": hgb().fit(P[cols(P)], P.y)}
+    m = {"media": hgb().fit(P[cols(P)], P.y, sample_weight=peso(P.y, 90)), "lineal": lineal().fit(con_estacion(P), P.y)}
     for q in (0.1, 0.9):
         m[q] = hgb(loss="quantile", quantile=q).fit(P[cols(P)], P.y)
     m["region"] = [HGB(learning_rate=0.04, max_iter=200, max_leaf_nodes=8, min_samples_leaf=25, l2_regularization=5,
-                       max_features=0.5, random_state=s).fit(R[cols(R)], R.y) for s in range(8)]
+                       max_features=0.5, random_state=s).fit(R[cols(R)], R.y, sample_weight=peso(R.y, 110)) for s in range(8)]
+    m["region_lineal"] = lineal().fit(R[cols(R)], R.y)
     return m
 
 def aplicar(m, pan, reg):
     P, R = pan.dropna(subset=["o3_hoy"]).copy(), reg.dropna(subset=["reg_o3_hoy"]).copy()
     if len(P):
-        P["pred"], P["q10"], P["q90"] = (m[k].predict(P[cols(pan)]) for k in ("media", 0.1, 0.9))
+        X = con_estacion(P).reindex(columns=m["lineal"].feature_names_in_, fill_value=0)
+        a, q10, q90 = (m[k].predict(P[cols(pan)]) for k in ("media", 0.1, 0.9))
+        P["pred"], P["q10"], P["q90"] = (a + m["lineal"].predict(X)) / 2, q10, q90
     if len(R):
-        R["pred"] = np.mean([x.predict(R[cols(reg)]) for x in m["region"]], 0)
+        X = R[cols(reg)]
+        R["pred"] = (np.mean([x.predict(X) for x in m["region"]], 0) + m["region_lineal"].predict(X)) / 2
     return P[["dia", "estacion", "y", "o3_hoy", "pred", "q10", "q90"]], R[["dia", "y", "persistencia", "pred"]]
 
 def _pliegue(a):

@@ -4,7 +4,7 @@
 
 **¿A qué hora conviene salir a correr mañana en la Ciudad de México?**
 
-Ozono CDMX toma lo que midieron hoy las estaciones oficiales y el pronóstico del tiempo, y calcula cuánto ozono habrá mañana en 23 puntos del Valle de México. El resultado es una página interactiva con un mapa 3D, horas recomendadas y un registro de sus propios errores.
+Ozono CDMX toma lo que midieron hoy las estaciones oficiales y el pronóstico del tiempo, y calcula cuánto ozono habrá mañana en 23 puntos del Valle de México, hora por hora, y cuántas partículas finas (PM2.5). El resultado es una página interactiva con un mapa 3D, horas recomendadas y un registro de sus propios errores.
 
 | 9,4 millones | 6 años | 23 | 727 |
 |:---:|:---:|:---:|:---:|
@@ -65,15 +65,24 @@ Las 23 estaciones en columnas 3D. La parte sólida es el máximo previsto, la tr
 
 ---
 
+## Partículas finas
+
+![Pestaña Partículas con una muestra de aire](docs/imagenes/particulas.webp)
+
+Las PM2.5 son polvo, humo y hollín tan finos que llegan al fondo de los pulmones. Aquí se predice su promedio de 24 horas en las estaciones que las miden. Cada mota del círculo es parte de esa cantidad: en morado, lo que cabe en el nivel bueno; en naranja, lo que sobra.
+
+---
+
 ## Cómo funciona
 
 ![Diagrama: de los datos al panel](docs/imagenes/flujo.webp)
 
 1. **Reúne los datos.** Descarga ozono, óxidos de nitrógeno, monóxido de carbono, partículas PM2.5, temperatura, humedad y viento.
-2. **Prepara las pistas.** Ozono de hoy y de los últimos días, contaminación de la mañana, sol, nubes, viento y lluvia previstos, época del año y día de la semana.
-3. **Predice.** Usa árboles de decisión con *gradient boosting* (`HistGradientBoostingRegressor`, de scikit-learn). Uno calcula el valor esperado y otros dos, el rango probable.
-4. **Reparte por horas.** Aplica al máximo previsto la forma habitual del día en esa estación y época del año.
-5. **Dibuja el panel.** Todo queda en un solo archivo HTML que funciona sin conexión.
+2. **Prepara las pistas.** Ozono de hoy y de los últimos días, contaminación de la mañana, sol, nubes, viento y lluvia previstos, época del año y día de la semana. También la atmósfera en altura: el grosor de la *capa de mezcla* (el aire donde se diluye la contaminación), la ventilación y el viento a unos 3 y 6 km sobre el nivel del mar.
+3. **Predice.** Usa árboles de decisión con *gradient boosting* (`HistGradientBoostingRegressor`, de scikit-learn). El valor esperado es el promedio de uno de árboles, que da más peso a los días altos, y uno lineal; otros dos calculan el rango probable.
+4. **Predice cada hora.** Otro modelo calcula las 24 horas con el tiempo previsto para cada una, y ajusta la curva al máximo del día.
+5. **Predice las partículas.** Un modelo aparte estima el promedio de PM2.5 de mañana.
+6. **Dibuja el panel.** Todo queda en un solo archivo HTML que funciona sin conexión.
 
 ### Sin mirar el futuro
 
@@ -82,7 +91,7 @@ El error más fácil en un proyecto así es dejar que el modelo vea, sin querer,
 ![Línea de tiempo: qué datos puede usar la predicción](docs/imagenes/futuro.webp)
 
 - Se entrena solo con el pasado y se prueba con el trimestre **siguiente**.
-- Desde marzo de 2024, el clima es el que se había **pronosticado** un día antes, no el que ocurrió.
+- Desde marzo de 2024, el clima es el que se había **pronosticado** un día antes, no el que ocurrió. Los datos en altura son, desde 2021, los pronósticos de NOAA tal como se emitieron a las 6 h de ese mismo día.
 - [`prueba_sin_futuro.py`](prueba_sin_futuro.py) altera las mediciones posteriores a las 16 h y comprueba que las variables no cambian.
 
 ---
@@ -103,22 +112,26 @@ Un modelo solo vale la pena si gana a una regla simple. La más natural es supon
 
 | Prueba (2025 y 2026) | Este modelo | Mañana como hoy | Mejora |
 |---|---:|---:|---:|
-| Error por estación | **12,9 ppb** | 17,7 ppb | 27 % |
-| Error del máximo de la ciudad | **13,8 ppb** | 19,1 ppb | 28 % |
+| Error por estación | **12,3 ppb** | 17,7 ppb | 31 % |
+| Error del máximo de la ciudad | **12,8 ppb** | 19,1 ppb | 33 % |
 | El valor real cae en el rango probable | 77 % | – | la meta era 80 % |
+| Error de cada hora del día | **8,1 ppb** | 10,8 ppb | 25 % |
 | Error en la hora del pico | 1,1 h | – | – |
+| Error de PM2.5 (promedio de 24 h) | **4,0 µg/m³** | 5,7 µg/m³ | 30 % |
 
 ### También cuenta sus fallos
 
 ![Pestaña Fiabilidad](docs/imagenes/fiabilidad.webp)
 
-Hubo 101 días por encima de 135 ppb. Avisando desde un 30 % de probabilidad, el modelo habría detectado 61, con 43 avisos de más.
+Hubo 101 días por encima de 135 ppb. Avisando desde un 30 % de probabilidad, el modelo habría detectado 60, con 34 avisos de más.
 
-Donde todavía pierde es en los picos extremos:
+Los datos de la atmósfera en altura y dar más peso a los días altos redujeron el error en los días de 136 a 154 ppb de 18,0 a 15,5. Donde todavía pierde es en los picos extremos:
 
 ![Error según el nivel de ozono](docs/imagenes/picos.webp)
 
-Por encima de 154 ppb, el nivel de contingencia, se queda corto unos 30 ppb y la regla simple lo hace mejor. Solo hay 21 días así en la prueba. Por eso el panel marca ese dato como **«poco fiable»**.
+Por encima de 154 ppb, el nivel de contingencia, se queda corto 27,5 ppb de media (antes, 30,2) y la regla simple lo hace mejor. Solo hay 21 días así en la prueba. Por eso el panel marca ese dato como **«poco fiable»**.
+
+También se probaron los incendios vistos por satélite a menos de 250 km. No mejoraron la predicción, así que el modelo no los usa; [`pruebas/incendios.py`](pruebas/incendios.py) repite esa comparación.
 
 ---
 
@@ -138,6 +151,8 @@ Funciona en computadora, tableta y teléfono, con modo claro y oscuro. El logo t
 |---|---|
 | Contaminación y meteorología por hora | [Dirección de Monitoreo Atmosférico, SEDEMA CDMX](http://www.aire.cdmx.gob.mx), redes RAMA y REDMET |
 | Pronóstico del tiempo | Modelo GFS, a través de [Open-Meteo](https://open-meteo.com) |
+| Capa de mezcla, ventilación y viento en altura | [Archivo GFS de NOAA](https://registry.opendata.aws/noaa-gfs-bdp-pds/), AWS Open Data |
+| Incendios (solo para la prueba) | [Hazard Mapping System, NOAA](https://www.ospo.noaa.gov/products/land/hms.html) |
 | Coordenadas de las estaciones | [aire.zmvm](https://github.com/diegovalle/aire.zmvm) |
 | Límites de alcaldías y municipios | [Datos Abiertos de la CDMX](https://datos.cdmx.gob.mx) y [mexico-geojson](https://github.com/PhantomInsights/mexico-geojson) |
 | Relieve | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), AWS Open Data |
@@ -175,11 +190,14 @@ La primera vez tarda más, porque descarga seis años de datos y repite toda la 
 | `datos.py`, `leer.py` | Descargan y unen los datos oficiales |
 | `clima.py` | Obtiene el pronóstico del tiempo |
 | `modelo.py` | Variables, entrenamiento y evaluación |
-| `horas.py` | Reparte el máximo por horas y mide su error |
+| `altura.py` | Capa de mezcla, ventilación y viento en altura previstos |
+| `horas.py` | Predice cada hora y mide su error |
+| `particulas.py` | Predice las PM2.5 y mide su error |
 | `prueba_sin_futuro.py` | Comprueba que no se usan datos futuros |
+| `pruebas/incendios.py` | Comprueba si los incendios mejoran la predicción |
 | `plantilla.html` | Diseño del panel |
 | `recursos/` | Mapa y columnas 3D, relieve, logo y letra |
-| `datos/` | Estaciones, límites y registro de predicciones |
+| `datos/` | Estaciones, límites, histórico en altura, incendios y registro de predicciones |
 | `diseno/relieve.py` | Vuelve a crear el relieve; solo hace falta si cambia la región |
 
 </details>
