@@ -15,7 +15,7 @@ Ozono CDMX toma lo que midieron hoy las estaciones oficiales y el pronóstico de
 
 **Pruébalo sin instalar nada:** descarga [`demo/panel.html`](demo/panel.html) (botón *Download raw file*) y ábrelo en tu navegador. Es una muestra fija, con la predicción para el 30 de diciembre de 2026.
 
-**En esta página:** [El problema](#el-problema) · [Cómo se ve](#el-mapa-de-mañana) · [Cómo funciona](#cómo-funciona) · [Qué tan bien acierta](#qué-tan-bien-acierta) · [Los datos](#de-dónde-salen-los-datos) · [Instalarlo](#úsalo-en-tu-computadora) · [Qué falta](#qué-se-puede-mejorar)
+**En esta página:** [El problema](#el-problema) · [Cómo se ve](#el-mapa-de-mañana) · [Cómo funciona](#cómo-funciona) · [Qué tan bien acierta](#qué-tan-bien-acierta) · [Los datos](#de-dónde-salen-los-datos) · [Instalarlo](#úsalo-en-tu-computadora)
 
 ---
 
@@ -187,15 +187,5 @@ La primera vez tarda más, porque descarga seis años de datos y repite toda la 
 **Hecho con:** Python, pandas, scikit-learn, three.js, HTML, CSS y JavaScript sin *framework*.
 
 ---
-
-## Qué se puede mejorar
-
-- [ ] **Predecir mejor los picos.** Es el fallo más importante. Ayudarían datos de capa de mezcla, viento en altura e incendios.
-- [ ] **Actualizarse solo cada tarde** y publicarse como sitio web.
-- [ ] **Agregar partículas PM2.5**, que ya se descargan pero solo se usan como pista.
-- [ ] **Predecir dos o tres días**, no solo mañana.
-- [ ] **Enviar avisos** cuando se espere un día alto en tu zona.
-- [ ] **Una prueba definitiva.** El modelo de probabilidades se eligió viendo 2025 y 2026, el mismo periodo con que se evalúa. Lo que de verdad cuenta son las predicciones guardadas desde ahora.
-- [ ] **Curva horaria propia.** Hoy las horas siguen la forma habitual del día; no se predicen una a una.
 
 ¿Tienes una idea o encontraste un error? Abre un [issue](https://github.com/IKERD11/ozono-cdmx/issues).
