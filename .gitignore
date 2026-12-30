@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+.claude/
+panel.html
+!demo/panel.html
+
+# Se descargan o se calculan al ejecutar el programa
+datos/crudos/
+datos/cache/
+datos/*.pkl
+datos/*.npy
+datos/satelite.jpg
+
+# Versiones antiguas del diseño
+diseno/figma/
+diseno/mapa3d*

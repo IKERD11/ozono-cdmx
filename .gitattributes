@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.webp binary
+*.woff2 binary
+demo/panel.html linguist-generated
+recursos/motor3d.js linguist-vendored
+recursos/relieve.json linguist-generated

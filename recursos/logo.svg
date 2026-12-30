@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 100 100">
+<title>Ozono CDMX</title>
+<defs><clipPath id="m"><path d="M50 0C91 0 100 9 100 50S91 100 50 100 0 91 0 50 9 0 50 0Z"/></clipPath><clipPath id="i"><path d="M0 0H50V100H0Z"/></clipPath><clipPath id="d"><path d="M49 0H100V100H49Z"/></clipPath>
+<g id="n"><path d="M23 48H78V83H23Z"/><circle cx="23.500" cy="66" r="17"/><circle cx="42" cy="42" r="21.500"/><circle cx="67" cy="49" r="16"/><circle cx="79" cy="68" r="15"/></g></defs>
+<g clip-path="url(#m)">
+<!-- mitad derecha: humo -->
+<g clip-path="url(#d)">
+<path fill="#ff5a1f" d="M49 0H100V100H49Z"/>
+<use href="#n" fill="#8f89b8"/>
+<path d="M75 58H81M75 70H85" stroke="#6f6993" stroke-width="4" stroke-linecap="round"/>
+<g fill="#a83204"><circle cx="76" cy="18" r="3.200"/><circle cx="88" cy="30" r="2.500"/><circle cx="89" cy="15" r="2.300"/></g>
+</g>
+<!-- mitad izquierda: cielo limpio -->
+<g clip-path="url(#i)">
+<path fill="#b9adf5" d="M0 0H50V100H0Z"/>
+<circle cx="21" cy="29" r="14.500" fill="#ff5a1f"/>
+<use href="#n" fill="#fff"/>
+</g>
+<!-- la gráfica -->
+<g fill="#0f0f11"><rect x="29" y="60" width="9.500" height="15" rx="4.750"/><rect x="43" y="50" width="9.500" height="25" rx="4.750"/><rect x="57" y="40" width="9.500" height="35" rx="4.750"/></g>
+</g></svg>
